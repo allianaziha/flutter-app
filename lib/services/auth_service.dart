@@ -1,62 +1,85 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
-  final String baseUrl = 'http://127.0.0.1:8000/api';
+  // GANTI sesuai environment kamu
+  static const String baseUrl = 'http://127.0.0.1:8000';
 
-  Future<bool> login({required String email, password}) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/login'),
-      body: {'email': email, 'password': password},
-      headers: {'Accept': 'application/json'},
-    );
-    print(response.body);
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.setString('token', data['access_token']);
-      return true;
-    } else {
-      return false;
-    }
-  }
+  static Map<String, String> _headers([String? token]) => {
+        HttpHeaders.acceptHeader: 'application/json',
+        if (token != null && token.isNotEmpty)
+          HttpHeaders.authorizationHeader: 'Bearer $token',
+      };
 
-  Future<bool> register(String name, email, password) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/register'),
+  Future<bool> register(String name, String email, String password) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/register'),
+      headers: {HttpHeaders.acceptHeader: 'application/json'},
       body: {'name': name, 'email': email, 'password': password},
     );
-    return response.statusCode == 201;
+    return res.statusCode >= 200 && res.statusCode < 300;
   }
 
-  Future<void> logout() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString('token');
-    await http.post(
-      Uri.parse('$baseUrl/logout'),
-      headers: {'Authorization': 'Bearer $token'},
+  Future<bool> login({required String email, required String password}) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/login'),
+      headers: {HttpHeaders.acceptHeader: 'application/json'},
+      body: {'email': email, 'password': password},
     );
-    await prefs.remove('token');
+
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      final data = jsonDecode(res.body);
+      final token = data['token'] ?? data['access_token'];
+      final user = data['user'];
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', token ?? '');
+
+      if (user != null) {
+        await prefs.setInt('userId', user['id'] ?? 0);
+        await prefs.setString('name', user['name'] ?? '');
+        await prefs.setString('userEmail', user['email'] ?? '');
+      }
+      return true;
+    }
+    return false;
   }
 
   Future<bool> isLoggedIn() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString('token') != null;
+    final p = await SharedPreferences.getInstance();
+    final t = p.getString('token');
+    return t != null && t.isNotEmpty;
   }
 
-  Future<Map<String, dynamic>?> getProfile() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
-    final response = await http.get(
-      Uri.parse('$baseUrl/user'),
-      headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
-    );
+  Future<Map<String, String?>> getBasicProfile() async {
+    final p = await SharedPreferences.getInstance();
+    return {
+      'name': p.getString('name'),
+      'email': p.getString('userEmail'),
+    };
+  }
 
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
-    } else {
-      return null;
-    }
+  Future<void> logout() async {
+    final p = await SharedPreferences.getInstance();
+    final token = p.getString('token');
+    try {
+      await http.post(
+        Uri.parse('$baseUrl/api/logout'),
+        headers: _headers(token),
+      );
+    } catch (_) {}
+    await p.clear();
+  }
+
+  static Future<String?> getToken() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getString('token');
+  }
+
+  static Future<int?> getUserId() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getInt('userId');
   }
 }

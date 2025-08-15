@@ -41,7 +41,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 30),
 
-              // Form Card
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -107,7 +106,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           );
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Registrasi Gagal')),
+                            const SnackBar(content: Text('Registrasi gagal')),
                           );
                         }
                       },

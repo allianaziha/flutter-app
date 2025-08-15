@@ -1,100 +1,84 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_new/pages/auth/login_screen.dart';
 import 'package:flutter_new/services/auth_service.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  Map<String, dynamic>? _user;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadProfile();
-  }
-
-  void _loadProfile() async {
-    final user = await AuthService().getProfile();
-    setState(() => _user = user);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (_user == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    final auth = AuthService();
 
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Profil Saya',
+          style: TextStyle(color: Colors.white),
+        ),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF006400), Color(0xFF32CD32)], // hijau tua → hijau muda
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Avatar
-            CircleAvatar(
-              radius: 50,
-              backgroundColor: Colors.blue.shade100,
-              child: Icon(Icons.person, size: 60, color: Colors.blue),
-            ),
-            const SizedBox(height: 16),
-
-            // Username
-            Text(
-              _user!['name'],
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            Text(_user!['email'], style: TextStyle(color: Colors.grey[600])),
-            const SizedBox(height: 30),
-
-            // Info Card
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+            Center(
+              child: CircleAvatar(
+                radius: 45,
+                backgroundColor: Colors.green[200],
+                child: const Icon(Icons.person, size: 50, color: Colors.white),
               ),
-              elevation: 4,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 16,
-                ),
-                child: Column(
+            ),
+            const SizedBox(height: 20),
+            FutureBuilder<Map<String, dynamic>>(
+              future: auth.getBasicProfile(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return const Text("Gagal memuat profil");
+                }
+                final user = snapshot.data ?? {};
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _infoTile("Email", _user!['email']),
-                    const Divider(),
-                    _infoTile(
-                      "Tanggal Daftar",
-                      _user!['created_at'].substring(0, 10),
-                    ),
+                    _buildProfileItem("Nama Lengkap", user['nama_lengkap'] ?? '-'),
+                    _buildProfileItem("Email", user['email'] ?? '-'),
+                    _buildProfileItem("No HP", user['no_hp'] ?? '-'),
+                    _buildProfileItem("Alamat", user['alamat'] ?? '-'),
                   ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 40),
-
-            // Logout Button
-            ElevatedButton.icon(
-              onPressed: () async {
-                await AuthService().logout();
-                Navigator.pushReplacementNamed(
-                  context,
-                  '/',
-                ); 
+                );
               },
-              icon: Icon(Icons.logout),
-              label: Text("Logout"),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            ),
+            const Spacer(),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  await auth.logout();
+                  // ignore: use_build_context_synchronously
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    (route) => false,
+                  );
+                },
+                icon: const Icon(Icons.logout),
+                label: const Text('Logout'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.redAccent,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 48),
                 ),
               ),
             ),
@@ -104,13 +88,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _infoTile(String title, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(title, style: TextStyle(fontWeight: FontWeight.w500)),
-        Text(value),
-      ],
+  Widget _buildProfileItem(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: const TextStyle(
+                  fontWeight: FontWeight.bold, color: Colors.black54)),
+          const SizedBox(height: 4),
+          Text(value, style: const TextStyle(fontSize: 16)),
+          const Divider(),
+        ],
+      ),
     );
   }
 }

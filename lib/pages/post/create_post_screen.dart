@@ -1,7 +1,9 @@
+
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter_new/services/post_service.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter_new/services/post_service.dart';
+
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({Key? key}) : super(key: key);
@@ -32,6 +34,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       source: ImageSource.gallery,
       imageQuality: 80,
     );
+
     if (image != null) {
       final bytes = await image.readAsBytes();
       setState(() {
@@ -58,13 +61,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     if (success && mounted) {
       Navigator.pop(context, true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Post berhasil dibuat'),
-            backgroundColor: Colors.green),
+        const SnackBar(content: Text('Post berhasil dibuat'), backgroundColor: Colors.green),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal membuat post'),
-            backgroundColor: Colors.red),
+        const SnackBar(content: Text('Gagal membuat post'), backgroundColor: Colors.red),
       );
     }
   }
@@ -83,8 +84,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(labelText: 'Judul Post'),
-                validator: (v) =>
-                    v == null || v.isEmpty ? 'Judul tidak boleh kosong' : null,
+                validator: (v) => v == null || v.isEmpty ? 'Judul tidak boleh kosong' : null,
               ),
               const SizedBox(height: 16),
 
@@ -93,8 +93,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 controller: _contentController,
                 maxLines: 6,
                 decoration: const InputDecoration(labelText: 'Konten'),
-                validator: (v) =>
-                    v == null || v.isEmpty ? 'Konten tidak boleh kosong' : null,
+                validator: (v) => v == null || v.isEmpty ? 'Konten tidak boleh kosong' : null,
               ),
               const SizedBox(height: 16),
 
@@ -113,15 +112,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               // Image
               if (_imageBytes != null)
                 ClipRRect(
-                  child: Image.memory(_imageBytes!,
-                      height: 200, fit: BoxFit.cover),
+                  child: Image.memory(_imageBytes!, height: 200, fit: BoxFit.cover),
                 ),
               TextButton.icon(
                 onPressed: _pickImage,
                 icon: const Icon(Icons.photo),
-                label: Text(_imageBytes == null
-                    ? 'Pilih Gambar'
-                    : 'Ganti Gambar'),
+                label: Text(_imageBytes == null ? 'Pilih Gambar' : 'Ganti Gambar'),
               ),
               if (_imageBytes != null)
                 TextButton.icon(
@@ -130,8 +126,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     _imageName = null;
                   }),
                   icon: const Icon(Icons.delete, color: Colors.red),
-                  label: const Text('Hapus Gambar',
-                      style: TextStyle(color: Colors.red)),
+                  label: const Text('Hapus Gambar', style: TextStyle(color: Colors.red)),
                 ),
               const SizedBox(height: 24),
 

@@ -4,7 +4,7 @@ import 'package:flutter_new/pages/menu_screen.dart';
 import 'package:flutter_new/services/auth_service.dart';
 
 void main() {
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -15,7 +15,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Belajar Flutter',
-      home: AuthCheck(),
+      home: const AuthCheck(),
     );
   }
 }
@@ -46,10 +46,11 @@ class _AuthCheckState extends State<AuthCheck> {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
-        } else if (snapshot.hasData && snapshot.data == true) {
-          return MenuScreen();
+        }
+        if (snapshot.hasData && snapshot.data == true) {
+          return const MenuScreen();
         } else {
-          return LoginScreen();
+          return const LoginScreen();
         }
       },
     );

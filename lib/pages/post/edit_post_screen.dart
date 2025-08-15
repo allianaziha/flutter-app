@@ -1,8 +1,10 @@
+
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_new/models/post_model.dart';
 import 'package:flutter_new/services/post_service.dart';
+
 
 class EditPostScreen extends StatefulWidget {
   final DataPost post;
@@ -27,7 +29,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
     super.initState();
     _titleController = TextEditingController(text: widget.post.title ?? '');
     _contentController = TextEditingController(text: widget.post.content ?? '');
-    _status = widget.post.status as int?? 1;
+    _status = widget.post.status ?? 1;
   }
 
   Future<void> _pickImage() async {
@@ -77,7 +79,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Edit Post"),
+        title: const Text('Edit Post'),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete),
@@ -93,22 +95,22 @@ class _EditPostScreenState extends State<EditPostScreen> {
             children: [
               TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(labelText: "Title"),
-                validator: (v) => v!.isEmpty ? "Title required" : null,
+                decoration: const InputDecoration(labelText: 'Title'),
+                validator: (v) => v!.isEmpty ? 'Title required' : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _contentController,
-                decoration: const InputDecoration(labelText: "Content"),
-                maxLines: 6,
-                validator: (v) => v!.isEmpty ? "Content required" : null,
+                decoration: const InputDecoration(labelText: 'Content'),
+                maxLines: 5,
+                validator: (v) => v!.isEmpty ? 'Content required' : null,
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
                     child: RadioListTile(
-                      title: const Text("Published"),
+                      title: const Text('Published'),
                       value: 1,
                       groupValue: _status,
                       onChanged: (v) => setState(() => _status = v!),
@@ -116,7 +118,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
                   ),
                   Expanded(
                     child: RadioListTile(
-                      title: const Text("Draft"),
+                      title: const Text('Draft'),
                       value: 0,
                       groupValue: _status,
                       onChanged: (v) => setState(() => _status = v!),
@@ -132,7 +134,8 @@ class _EditPostScreenState extends State<EditPostScreen> {
                   color: Colors.grey[200],
                   child: _imageBytes != null
                       ? Image.memory(_imageBytes!, fit: BoxFit.cover)
-                      : (widget.post.foto != null && widget.post.foto!.isNotEmpty)
+                      : (widget.post.foto != null &&
+                              widget.post.foto!.isNotEmpty)
                           ? Image.network(
                               'http://127.0.0.1:8000/storage/${widget.post.foto!}',
                               fit: BoxFit.cover,
@@ -145,7 +148,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
                 onPressed: _isLoading ? null : _updatePost,
                 child: _isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text("Update Post"),
+                    : const Text('Update Post'),
               ),
             ],
           ),
@@ -158,12 +161,12 @@ class _EditPostScreenState extends State<EditPostScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text("Delete Post"),
-        content: const Text("Are you sure? This action cannot be undone."),
+        title: const Text('Delete Post'),
+        content: const Text('Are you sure? This action cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel"),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () async {
@@ -174,7 +177,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
               setState(() => _isLoading = false);
               if (success) Navigator.pop(context, 'deleted');
             },
-            child: const Text("Delete",
+            child: const Text('Delete',
                 style: TextStyle(color: Colors.red)),
           ),
         ],

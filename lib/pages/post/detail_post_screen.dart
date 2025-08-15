@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_new/models/post_model.dart';
 import 'package:flutter_new/pages/post/edit_post_screen.dart';
@@ -89,9 +90,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 Text(
                   _formatDate(widget.post.createdAt!),
                   style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 12,
-                  ),
+                      color: Colors.grey.shade600, fontSize: 12),
                 ),
             ],
           ),

@@ -3,48 +3,53 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_new/models/post_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PostService {
-  static const String baseUrl = 'http://127.0.0.1:8000/api/posts';
+  // GANTI sesuai tempat kamu jalanin server:
+  // - Android emulator: http://10.0.2.2:8000
+  // - iOS/desktop:      http://127.0.0.1:8000
+  // - Device fisik:     http://IP-LAPTOP:8000
+  static const String baseUrl = 'http://127.0.0.1:8000';
+  static const String postsUrl = '$baseUrl/api/posts'; // ← TANPA slash di akhir
 
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('token');
   }
 
-  // Get all posts
+  static Map<String, String> _headers(String? token) => {
+        HttpHeaders.acceptHeader: 'application/json',
+        if (token != null && token.isNotEmpty)
+          HttpHeaders.authorizationHeader: 'Bearer $token',
+      };
+
+  static bool _ok(int code) => code >= 200 && code < 300;
+
+  // LIST
   static Future<PostModel> listPosts() async {
     final token = await getToken();
-    final response = await http.get(
-      Uri.parse(baseUrl),
-      headers: {HttpHeaders.authorizationHeader: 'Bearer $token'},
-    );
-    if (response.statusCode == 200) {
-      final json = jsonDecode(response.body);
-      return PostModel.fromJson(json);
-    } else {
-      throw Exception('Failed to load posts');
+    final res = await http.get(Uri.parse(postsUrl), headers: _headers(token));
+    if (_ok(res.statusCode)) {
+      return PostModel.fromJson(jsonDecode(res.body));
     }
+    throw Exception('Failed to load posts (${res.statusCode})');
   }
 
-  // Get single post by ID
+  // SHOW
   static Future<DataPost> showPost(int id) async {
     final token = await getToken();
-    final response = await http.get(
-      Uri.parse('$baseUrl/$id'),
-      headers: {HttpHeaders.authorizationHeader: 'Bearer $token'},
-    );
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      return DataPost.fromJson(data['data']);
-    } else {
-      throw Exception('Failed to load post');
+    final res =
+        await http.get(Uri.parse('$postsUrl/$id'), headers: _headers(token));
+    if (_ok(res.statusCode)) {
+      final data = jsonDecode(res.body);
+      return DataPost.fromJson(data['data'] ?? data);
     }
+    throw Exception('Failed to load post (${res.statusCode})');
   }
 
-  // Create new post
+  // CREATE
   static Future<bool> createPost(
     String title,
     String content,
@@ -53,31 +58,26 @@ class PostService {
     String? imageName,
   ]) async {
     final token = await getToken();
-    final uri = Uri.parse(baseUrl);
-    final request = http.MultipartRequest('POST', uri);
-
-    request.fields['title'] = title;
-    request.fields['content'] = content;
-    request.fields['status'] = status.toString();
+    final req = http.MultipartRequest('POST', Uri.parse(postsUrl))
+      ..headers.addAll(_headers(token))
+      ..fields['title'] = title
+      ..fields['content'] = content
+      ..fields['status'] = status.toString();
 
     if (imageBytes != null && imageName != null) {
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'foto',
-          imageBytes,
-          filename: imageName,
-          contentType: MediaType('image', 'jpeg'),
-        ),
-      );
+      req.files.add(http.MultipartFile.fromBytes(
+        'foto',
+        imageBytes,
+        filename: imageName,
+        contentType: MediaType('image', 'jpeg'),
+      ));
     }
 
-    request.headers['Authorization'] = 'Bearer $token';
-
-    final response = await request.send();
-    return response.statusCode == 201;
+    final resp = await req.send();
+    return _ok(resp.statusCode);
   }
 
-  // Update existing post
+  // UPDATE (Laravel multipart -> override method)
   static Future<bool> updatePost(
     int id,
     String title,
@@ -87,39 +87,33 @@ class PostService {
     String? imageName,
   ]) async {
     final token = await getToken();
-    var request = http.MultipartRequest(
-      'POST',
-      Uri.parse('$baseUrl/$id?_method=PUT'),
-    );
-
-    request.fields['title'] = title;
-    request.fields['content'] = content;
-    request.fields['status'] = status.toString();
+    final req = http.MultipartRequest('POST', Uri.parse('$postsUrl/$id'))
+      ..headers.addAll(_headers(token))
+      ..fields['_method'] = 'PUT'
+      ..fields['title'] = title
+      ..fields['content'] = content
+      ..fields['status'] = status.toString();
 
     if (imageBytes != null && imageName != null) {
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'foto',
-          imageBytes,
-          filename: imageName,
-          contentType: MediaType('image', 'jpeg'),
-        ),
-      );
+      req.files.add(http.MultipartFile.fromBytes(
+        'foto',
+        imageBytes,
+        filename: imageName,
+        contentType: MediaType('image', 'jpeg'),
+      ));
     }
 
-    request.headers['Authorization'] = 'Bearer $token';
-
-    final response = await request.send();
-    return response.statusCode == 200;
+    final resp = await req.send();
+    return _ok(resp.statusCode);
   }
 
-  // Delete post
+  // DELETE
   static Future<bool> deletePost(int id) async {
     final token = await getToken();
-    final response = await http.delete(
-      Uri.parse('$baseUrl/$id'),
-      headers: {HttpHeaders.authorizationHeader: 'Bearer $token'},
+    final res = await http.delete(
+      Uri.parse('$postsUrl/$id'),
+      headers: _headers(token),
     );
-    return response.statusCode == 200;
+    return _ok(res.statusCode); // 200/204 dianggap sukses
   }
 }
